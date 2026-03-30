@@ -1,0 +1,144 @@
+# Known Fault Signatures
+# Pattern library for root cause diagnosis
+# Diagnostician cross-references alarm patterns against these signatures
+
+fault_signatures:
+  - id: KF-001
+    name: "Fiber Cut — Single Span"
+    description: "Physical fiber break on a point-to-point span"
+    alarm_pattern:
+      - alarm_code: "linkDown"
+        element_type: [router, switch]
+        severity: critical
+      - alarm_code: "linkDown"
+        element_type: [switch, olt]
+        severity: [critical, major]
+        follows_within_seconds: 60
+    indicators:
+      - "linkDown on upstream element interface first"
+      - "Cascade of linkDown alarms on all downstream elements within 30-90 seconds"
+      - "No power alarms on any affected element"
+      - "Admin-status up, oper-status down on affected interfaces"
+    recommended_action: field-dispatch
+    repair_procedure: "Dispatch fiber splice crew to identified span. Locate break point with OTDR. Splice and restore."
+    typical_restore_time_hours: 3
+
+  - id: KF-002
+    name: "Hardware Card Failure"
+    description: "Line card or interface module failure in a chassis"
+    alarm_pattern:
+      - alarm_code: "cardFailure"
+        element_type: [router, switch]
+        severity: critical
+      - alarm_code: "linkDown"
+        element_type: [router, switch, olt]
+        severity: [critical, major]
+        follows_within_seconds: 30
+    indicators:
+      - "cardFailure alarm preceding interface alarms"
+      - "Only interfaces on the failed card go down"
+      - "Other interfaces on the chassis remain up"
+      - "Equipment alarm OID references specific slot number"
+    recommended_action: field-dispatch
+    repair_procedure: "Dispatch electronics technician. Replace failed line card. Verify interface restoration."
+    typical_restore_time_hours: 2
+
+  - id: KF-003
+    name: "Routing Protocol Flap"
+    description: "BGP or OSPF session drop causing routing instability"
+    alarm_pattern:
+      - alarm_code: "bgpSessionDown"
+        element_type: [router]
+        severity: major
+      - alarm_code: "routeFlap"
+        element_type: [router]
+        severity: [major, minor]
+        follows_within_seconds: 120
+    indicators:
+      - "BGP session drop without corresponding link failure"
+      - "Physical interfaces remain up (oper-status: up)"
+      - "Route withdrawal notifications in syslog"
+      - "Intermittent connectivity vs complete outage"
+    recommended_action: remote-fix
+    repair_procedure: "SSH to router. Check BGP neighbor status. Review route policy. Soft-reset or hard-reset BGP session. Verify route convergence."
+    typical_restore_time_hours: 1
+
+  - id: KF-004
+    name: "OLT Uplink Failure"
+    description: "OLT loses its aggregation switch uplink, dropping all PON subscribers"
+    alarm_pattern:
+      - alarm_code: "linkDown"
+        element_type: [olt]
+        severity: critical
+      - alarm_code: "ponPortDown"
+        element_type: [olt]
+        severity: major
+        follows_within_seconds: 45
+    indicators:
+      - "linkDown on OLT uplink interface"
+      - "All PON ports on OLT subsequently report downstream loss"
+      - "Aggregation switch shows NO corresponding linkDown (OLT side failure)"
+    recommended_action: field-dispatch
+    repair_procedure: "Check fiber patch at OLT uplink. Replace SFP if dirty/failed. Test fiber continuity. Re-seat connection."
+    typical_restore_time_hours: 1
+
+  - id: KF-005
+    name: "Power Failure — Site"
+    description: "Power outage at a central office or equipment site"
+    alarm_pattern:
+      - alarm_code: "powerAlarm"
+        element_type: [router, switch, olt]
+        severity: critical
+      - alarm_code: "linkDown"
+        element_type: [router, switch, olt]
+        severity: [critical, major]
+        follows_within_seconds: 120
+    indicators:
+      - "powerAlarm alarm appears before link alarms"
+      - "Multiple elements at the SAME SITE go down simultaneously"
+      - "Elements at other sites remain up"
+      - "UPS notifications in SNMP community"
+    recommended_action: field-dispatch
+    repair_procedure: "Contact site facilities team. Check utility power and generator/UPS status. Restore power feed. Verify orderly restart of network elements."
+    typical_restore_time_hours: 4
+
+  - id: KF-006
+    name: "Software Process Crash"
+    description: "Critical routing or switching process crash requiring restart"
+    alarm_pattern:
+      - alarm_code: "processCrash"
+        element_type: [router, switch]
+        severity: major
+      - alarm_code: "protocolRestart"
+        element_type: [router, switch]
+        severity: [major, minor]
+        follows_within_seconds: 30
+    indicators:
+      - "Process crash syslog message"
+      - "Protocol restart notifications"
+      - "Element may remain reachable via management"
+      - "Data plane may be disrupted while control plane restarts"
+    recommended_action: remote-fix
+    repair_procedure: "SSH to element. Verify process restart completed. Check for core dump. Collect show tech. Confirm normal operation. Monitor for recurrence."
+    typical_restore_time_hours: 0.5
+
+  - id: KF-007
+    name: "Link Flap — Physical Layer Issue"
+    description: "Intermittent link up/down cycling due to dirty fiber, bad SFP, or cable issue"
+    alarm_pattern:
+      - alarm_code: "linkDown"
+        element_type: [router, switch, olt]
+        severity: major
+      - alarm_code: "linkUp"
+        element_type: [router, switch, olt]
+        severity: informational
+        follows_within_seconds: 300
+        repeats: true
+    indicators:
+      - "Alternating linkDown/linkUp alarms on same interface"
+      - "Three or more cycles within 30 minutes"
+      - "Interface error counters incrementing"
+      - "No corresponding alarms on peer element"
+    recommended_action: field-dispatch
+    repair_procedure: "Clean fiber connectors with IPA swab. Replace SFP if dirty/degraded. Check cable for physical damage. Test with known-good SFP."
+    typical_restore_time_hours: 1

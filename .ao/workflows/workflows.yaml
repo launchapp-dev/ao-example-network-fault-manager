@@ -1,0 +1,46 @@
+default_workflow_ref: fault-management
+
+workflows:
+  - id: fault-management
+    name: "Network Fault Management Pipeline"
+    description: |
+      Full pipeline: ingest alarms → normalize → correlate → diagnose → dispatch repair →
+      simulate repair → verify fix → generate RCA report.
+      Severity routing: correlate-events verdict of minor/warning skips to generate-rca-report.
+      Fix verification can rework back to dispatch-repair (max 3 attempts before manual escalation).
+    phases:
+      - ingest-alarms
+      - normalize-alarms
+      - correlate-events:
+          on_verdict:
+            minor:
+              target: generate-rca-report
+            warning:
+              target: generate-rca-report
+          # critical and major fall through to diagnose-root-cause
+      - diagnose-root-cause
+      - dispatch-repair
+      - simulate-repair
+      - verify-fix:
+          on_verdict:
+            rework:
+              target: dispatch-repair
+          max_rework_attempts: 3
+          on_max_rework_exceeded:
+            target: manual-escalation-review
+      - generate-rca-report
+    post_success:
+      notify:
+        message: "Fault management cycle complete. RCA report generated in reports/."
+
+  - id: alarm-triage
+    name: "Alarm Triage (Monitoring Only)"
+    description: |
+      Lightweight triage workflow for shift-change handoffs and monitoring-only mode.
+      Ingests and correlates alarms, assesses severity, generates summary report.
+      Does NOT dispatch repairs — observation and logging only.
+    phases:
+      - ingest-alarms
+      - normalize-alarms
+      - correlate-events
+      - generate-rca-report

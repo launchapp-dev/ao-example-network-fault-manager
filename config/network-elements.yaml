@@ -1,0 +1,189 @@
+# Network Element Inventory
+# Telecom network infrastructure: core routers, aggregation switches, OLTs, ONTs
+
+elements:
+  - id: RTR-CORE-01
+    name: "Core Router 01"
+    type: router
+    model: "Cisco ASR 9000"
+    site: "DC-MAIN"
+    region: "metro-central"
+    building: "Building-1"
+    floor: "basement"
+    service_tier: enterprise
+    management_ip: "10.0.0.1"
+    interfaces:
+      - name: "GigabitEthernet0/0"
+        connects_to: RTR-CORE-02
+        capacity_gbps: 10
+      - name: "GigabitEthernet0/1"
+        connects_to: SW-AGG-03
+        capacity_gbps: 10
+      - name: "GigabitEthernet0/2"
+        connects_to: SW-AGG-04
+        capacity_gbps: 10
+
+  - id: RTR-CORE-02
+    name: "Core Router 02"
+    type: router
+    model: "Cisco ASR 9000"
+    site: "DC-MAIN"
+    region: "metro-central"
+    building: "Building-1"
+    floor: "basement"
+    service_tier: enterprise
+    management_ip: "10.0.0.2"
+    interfaces:
+      - name: "GigabitEthernet0/0"
+        connects_to: RTR-CORE-01
+        capacity_gbps: 10
+      - name: "GigabitEthernet0/1"
+        connects_to: SW-AGG-05
+        capacity_gbps: 10
+      - name: "GigabitEthernet0/2"
+        connects_to: SW-AGG-06
+        capacity_gbps: 10
+
+  - id: SW-AGG-03
+    name: "Aggregation Switch 03"
+    type: switch
+    model: "Juniper EX4600"
+    site: "CO-NORTH"
+    region: "metro-north"
+    building: "Building-3"
+    floor: "1st"
+    service_tier: mixed
+    management_ip: "10.0.1.3"
+    interfaces:
+      - name: "xe-0/0/0"
+        connects_to: RTR-CORE-01
+        capacity_gbps: 10
+      - name: "xe-0/0/1"
+        connects_to: OLT-DIST-07
+        capacity_gbps: 10
+      - name: "xe-0/0/2"
+        connects_to: OLT-DIST-08
+        capacity_gbps: 10
+
+  - id: SW-AGG-04
+    name: "Aggregation Switch 04"
+    type: switch
+    model: "Juniper EX4600"
+    site: "CO-NORTH"
+    region: "metro-north"
+    building: "Building-3"
+    floor: "1st"
+    service_tier: mixed
+    management_ip: "10.0.1.4"
+    interfaces:
+      - name: "xe-0/0/0"
+        connects_to: RTR-CORE-01
+        capacity_gbps: 10
+      - name: "xe-0/0/1"
+        connects_to: OLT-DIST-09
+        capacity_gbps: 10
+
+  - id: SW-AGG-05
+    name: "Aggregation Switch 05"
+    type: switch
+    model: "Juniper EX4600"
+    site: "CO-SOUTH"
+    region: "metro-south"
+    building: "Building-5"
+    floor: "2nd"
+    service_tier: residential
+    management_ip: "10.0.1.5"
+    interfaces:
+      - name: "xe-0/0/0"
+        connects_to: RTR-CORE-02
+        capacity_gbps: 10
+      - name: "xe-0/0/1"
+        connects_to: OLT-DIST-10
+        capacity_gbps: 10
+
+  - id: SW-AGG-06
+    name: "Aggregation Switch 06"
+    type: switch
+    model: "Juniper EX4600"
+    site: "CO-SOUTH"
+    region: "metro-south"
+    building: "Building-5"
+    floor: "2nd"
+    service_tier: residential
+    management_ip: "10.0.1.6"
+    interfaces:
+      - name: "xe-0/0/0"
+        connects_to: RTR-CORE-02
+        capacity_gbps: 10
+      - name: "xe-0/0/1"
+        connects_to: OLT-DIST-11
+        capacity_gbps: 10
+
+  - id: OLT-DIST-07
+    name: "OLT Distribution 07"
+    type: olt
+    model: "Nokia 7360 ISAM FX"
+    site: "CO-NORTH"
+    region: "metro-north"
+    building: "Building-3"
+    floor: "1st"
+    service_tier: residential
+    management_ip: "10.0.2.7"
+    serves_zones: ["zone-3", "zone-4"]
+    subscriber_count: 480
+
+  - id: OLT-DIST-08
+    name: "OLT Distribution 08"
+    type: olt
+    model: "Nokia 7360 ISAM FX"
+    site: "CO-NORTH"
+    region: "metro-north"
+    building: "Building-3"
+    floor: "1st"
+    service_tier: residential
+    management_ip: "10.0.2.8"
+    serves_zones: ["zone-5"]
+    subscriber_count: 320
+
+  - id: OLT-DIST-09
+    name: "OLT Distribution 09"
+    type: olt
+    model: "Nokia 7360 ISAM FX"
+    site: "CO-NORTH"
+    region: "metro-north"
+    building: "Building-3"
+    floor: "2nd"
+    service_tier: enterprise
+    management_ip: "10.0.2.9"
+    serves_zones: ["enterprise-park-north"]
+    subscriber_count: 45
+    enterprise_customers:
+      - "ACME-Corp"
+      - "Metro-Hospital"
+      - "City-Hall"
+
+  - id: OLT-DIST-10
+    name: "OLT Distribution 10"
+    type: olt
+    model: "Nokia 7360 ISAM FX"
+    site: "CO-SOUTH"
+    region: "metro-south"
+    building: "Building-5"
+    floor: "1st"
+    service_tier: residential
+    management_ip: "10.0.2.10"
+    serves_zones: ["zone-8", "zone-9"]
+    subscriber_count: 610
+
+  - id: OLT-DIST-11
+    name: "OLT Distribution 11"
+    type: olt
+    model: "Nokia 7360 ISAM FX"
+    site: "CO-SOUTH"
+    region: "metro-south"
+    building: "Building-5"
+    floor: "1st"
+    service_tier: residential
+    management_ip: "10.0.2.11"
+    serves_zones: ["zone-10"]
+    subscriber_count: 290

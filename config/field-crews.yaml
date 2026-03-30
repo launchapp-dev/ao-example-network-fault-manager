@@ -1,0 +1,91 @@
+# Field Technician Roster
+# Used by repair-dispatcher to assign crews to field-dispatch work orders
+
+crews:
+  - crew_id: "CREW-OSP-01"
+    name: "Outside Plant Team 1"
+    lead_tech: "James Okafor"
+    members: ["James Okafor", "Maria Santos"]
+    skills: [fiber-splice, fiber-testing, outside-plant]
+    zones: ["metro-central", "metro-north"]
+    availability: available
+    current_assignment: null
+    contact: "+1-555-0101"
+
+  - crew_id: "CREW-OSP-02"
+    name: "Outside Plant Team 2"
+    lead_tech: "Mike Rodriguez"
+    members: ["Mike Rodriguez", "Aisha Williams"]
+    skills: [fiber-splice, fiber-testing, outside-plant, climbing]
+    zones: ["metro-central", "metro-south"]
+    availability: available
+    current_assignment: null
+    contact: "+1-555-0102"
+
+  - crew_id: "CREW-ELEC-01"
+    name: "Electronics Team 1"
+    lead_tech: "Chen Wei"
+    members: ["Chen Wei", "Priya Nair"]
+    skills: [electronics, hardware-replacement, power-systems]
+    zones: ["metro-central", "metro-north", "metro-south"]
+    availability: available
+    current_assignment: null
+    contact: "+1-555-0201"
+
+  - crew_id: "CREW-ELEC-02"
+    name: "Electronics Team 2"
+    lead_tech: "David Park"
+    members: ["David Park"]
+    skills: [electronics, hardware-replacement]
+    zones: ["metro-north"]
+    availability: busy
+    current_assignment: "TKT-2026-0298"
+    contact: "+1-555-0202"
+
+  - crew_id: "CREW-PWR-01"
+    name: "Power Systems Team"
+    lead_tech: "Omar Hassan"
+    members: ["Omar Hassan", "Lisa Chen"]
+    skills: [power-systems, generator, ups-maintenance]
+    zones: ["metro-central", "metro-north", "metro-south"]
+    availability: available
+    current_assignment: null
+    contact: "+1-555-0301"
+
+# NOC Remote Teams (for remote-fix work orders)
+noc_teams:
+  - team_id: "NOC-REMOTE-01"
+    name: "NOC Remote Operations — Day Shift"
+    shift: "06:00-14:00"
+    contact: "+1-555-0401"
+    capabilities: [bgp-reset, ospf-restart, interface-config, software-restart, fiber-loopback-test]
+
+  - team_id: "NOC-REMOTE-02"
+    name: "NOC Remote Operations — Evening Shift"
+    shift: "14:00-22:00"
+    contact: "+1-555-0402"
+    capabilities: [bgp-reset, ospf-restart, interface-config, software-restart, fiber-loopback-test]
+
+  - team_id: "NOC-REMOTE-03"
+    name: "NOC Remote Operations — Night Shift"
+    shift: "22:00-06:00"
+    contact: "+1-555-0403"
+    capabilities: [bgp-reset, ospf-restart, interface-config, software-restart, fiber-loopback-test]
+
+# Escalation contacts
+escalation:
+  - role: "NOC Shift Lead"
+    name: "Sandra Kim"
+    contact: "+1-555-0501"
+    on_call: true
+
+  - role: "Network Engineering Manager"
+    name: "Robert Tran"
+    contact: "+1-555-0502"
+    on_call: true
+
+  - role: "VP of Network Operations"
+    name: "Jennifer Moss"
+    contact: "+1-555-0503"
+    on_call: false
+    escalate_after_hours: 4

@@ -1,0 +1,12 @@
+# Open Trouble Ticket Tracker
+# Updated by repair-dispatcher when new tickets are created
+# Updated by fix-verifier when tickets are resolved
+
+open_tickets: []
+
+recently_closed:
+  - ticket_id: "TKT-2026-0298"
+    fault_group_id: "FG-historical-001"
+    closed_at: "2026-03-29T11:30:00Z"
+    resolution: "OLT-DIST-10 uplink SFP replaced. Link restored."
+    assigned_crew: "CREW-ELEC-02"

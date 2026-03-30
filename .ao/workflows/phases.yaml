@@ -1,0 +1,200 @@
+phases:
+  ingest-alarms:
+    mode: command
+    command:
+      program: bash
+      args: ["-c", "bash scripts/ingest-alarms.sh"]
+      cwd_mode: project_root
+      timeout_secs: 30
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  normalize-alarms:
+    mode: agent
+    agent: alarm-collector
+    directive: |
+      Process the raw alarm data from the latest ingestion run.
+
+      1. Read data/alarms-raw.json — this contains the raw SNMP traps and syslog alarms
+         just ingested from the network
+      2. Read config/network-elements.yaml to get element metadata for enrichment
+      3. Normalize all alarms to canonical format, deduplicate, enrich with element context
+      4. Write the clean normalized output to data/alarms-normalized.json
+
+      Your output_contract must include:
+        - raw_count: how many raw alarms were in the input
+        - normalized_count: how many remain after deduplication
+        - duplicates_removed: count of duplicates dropped
+        - alarms: the enriched alarm array
+
+      Write valid JSON to data/alarms-normalized.json before completing.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    output_contract:
+      required_fields: [raw_count, normalized_count, duplicates_removed, alarms]
+
+  correlate-events:
+    mode: agent
+    agent: event-correlator
+    directive: |
+      Correlate the normalized alarms into fault groups and assess overall severity.
+
+      1. Read data/alarms-normalized.json (the cleaned alarm set from normalize-alarms)
+      2. Read config/network-topology.yaml to understand element adjacency and hierarchy
+      3. Group alarms into fault groups using temporal proximity (90-second window) and
+         topological adjacency
+      4. For each group, identify the root alarm vs symptomatic alarms using the topology
+      5. Assess severity: critical, major, minor, or warning
+      6. Write data/fault-groups.json with all fault groups
+
+      Then provide your verdict as a decision:
+        - "critical" — at least one critical-severity fault group found
+        - "major" — highest severity is major, no critical groups
+        - "minor" — all fault groups are minor severity
+        - "warning" — all faults are warning-level monitoring events only
+
+      If there are multiple fault groups of different severities, use the highest severity
+      as your verdict. Always explain your correlation rationale in the reasoning field.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, reasoning]
+
+  diagnose-root-cause:
+    mode: agent
+    agent: diagnostician
+    directive: |
+      Perform deep root cause analysis on all fault groups that need repair.
+
+      1. Read data/fault-groups.json — focus on fault groups with severity critical or major
+      2. Read config/network-topology.yaml to understand the physical/logical network layout
+      3. Read config/known-faults.yaml to match fault patterns against known signatures
+      4. For each fault group, trace the propagation path and identify the true root cause
+      5. Use sequential-thinking MCP if the fault pattern is ambiguous or complex
+
+      For each fault group, produce a diagnosis entry with:
+        - fault_group_id
+        - root_cause: specific, actionable description
+        - confidence: 0.0-1.0
+        - evidence: list of supporting observations
+        - affected_services: which services are impacted
+        - blast_radius: customer impact estimate
+        - recommended_action: "remote-fix" or "field-dispatch"
+        - recommended_repair: specific repair instruction
+
+      Write all diagnoses to data/diagnosis.json as a JSON array.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    output_contract:
+      required_fields: [fault_group_id, root_cause, confidence, recommended_action]
+
+  dispatch-repair:
+    mode: agent
+    agent: repair-dispatcher
+    directive: |
+      Create work orders and dispatch repairs for all diagnosed faults.
+
+      1. Read data/diagnosis.json to understand what needs to be fixed
+      2. Read config/field-crews.yaml to find available technicians for field-dispatch faults
+      3. Read data/ticket-status.yaml to check for existing open tickets
+      4. For each diagnosis:
+         - If recommended_action is "remote-fix": define the exact CLI commands or config
+           changes needed, assign to NOC remote team
+         - If recommended_action is "field-dispatch": select the best available crew based
+           on required skill, zone, and availability
+      5. Create a ticket file in data/tickets/ for each fault group (ticket-{fault_group_id}.json)
+      6. Write all work orders to data/work-orders.json
+
+      Each work order must include:
+        - work_order_id (WO-YYYY-NNNN format)
+        - fault_group_id
+        - repair_type (remote-fix or field-dispatch)
+        - priority (P1-critical, P2-major, P3-minor)
+        - assignment details (crew or NOC team)
+        - estimated_arrival and estimated_resolution (ISO timestamps)
+        - escalation_path (list of contacts)
+        - ticket_id
+
+      Do not leave any critical or major fault group without a work order.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    output_contract:
+      required_fields: [work_order_id, fault_group_id, repair_type, priority]
+    retry_policy:
+      max_attempts: 2
+
+  simulate-repair:
+    mode: command
+    command:
+      program: bash
+      args: ["-c", "bash scripts/simulate-repair.sh"]
+      cwd_mode: project_root
+      timeout_secs: 30
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  verify-fix:
+    mode: agent
+    agent: fix-verifier
+    directive: |
+      Verify that all repairs have successfully resolved the fault conditions.
+
+      1. Read data/repair-results.json — check the outcome of each repair execution
+      2. Read data/fault-groups.json — know which alarms belong to each fault group
+      3. Read data/alarms-normalized.json — check current alarm state
+
+      For each fault group that had a work order:
+        a. Check if the ROOT alarm has cleared (no longer in active alarms)
+        b. Check if all SYMPTOMATIC alarms have cleared
+        c. Check for NEW alarms on the affected elements (would indicate secondary fault)
+        d. Confirm service restoration
+
+      Write your results to data/verification.json with per-fault-group results.
+
+      Your verdict must be one of:
+        - "pass" — ALL critical/major fault groups verified as resolved
+        - "rework" — one or more critical/major faults still active or repair failed
+
+      For rework, specify exactly which fault group failed verification and what the
+      remaining symptom is, so the dispatcher can revise the work order.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, reasoning]
+
+  generate-rca-report:
+    mode: command
+    command:
+      program: bash
+      args: ["-c", "bash scripts/generate-rca-report.sh"]
+      cwd_mode: project_root
+      timeout_secs: 60
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  manual-escalation-review:
+    mode: manual
+    directive: |
+      MANUAL REVIEW REQUIRED: The fix verification has failed 3 times (max rework attempts
+      reached). The fault has NOT been resolved by automated repair dispatch.
+
+      Please review:
+      1. data/verification.json — what is still failing
+      2. data/repair-results.json — what repairs were attempted
+      3. data/diagnosis.json — original root cause diagnosis
+
+      Actions required:
+      - Escalate to Network Engineering team if diagnosis appears incorrect
+      - Or manually dispatch a specialized repair crew if the fault requires it
+      - Or mark as "known-issue" if this is a chronic infrastructure problem
+
+      Once the fault is manually resolved or escalated, update data/verification.json
+      and trigger generate-rca-report phase manually.

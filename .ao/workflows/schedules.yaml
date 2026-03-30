@@ -1,0 +1,10 @@
+schedules:
+  - id: continuous-monitoring
+    cron: "*/15 * * * *"
+    workflow_ref: fault-management
+    enabled: true
+
+  - id: shift-triage
+    cron: "0 6,14,22 * * *"
+    workflow_ref: alarm-triage
+    enabled: true

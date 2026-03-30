@@ -1,0 +1,158 @@
+# Network Topology — Adjacency Graph and Fiber Paths
+# Used by event-correlator and diagnostician to trace fault propagation
+
+# Topology hierarchy (top to bottom):
+#   RTR-CORE-01 / RTR-CORE-02 (core layer — redundant pair)
+#     → SW-AGG-03..06 (aggregation layer — one per CO)
+#       → OLT-DIST-07..11 (distribution layer — one per serving area)
+
+hierarchy:
+  core:
+    - RTR-CORE-01
+    - RTR-CORE-02
+  aggregation:
+    - SW-AGG-03
+    - SW-AGG-04
+    - SW-AGG-05
+    - SW-AGG-06
+  distribution:
+    - OLT-DIST-07
+    - OLT-DIST-08
+    - OLT-DIST-09
+    - OLT-DIST-10
+    - OLT-DIST-11
+
+# Adjacency: which elements are directly connected
+adjacency:
+  RTR-CORE-01:
+    upstream: []
+    downstream: [SW-AGG-03, SW-AGG-04]
+    peer: [RTR-CORE-02]
+  RTR-CORE-02:
+    upstream: []
+    downstream: [SW-AGG-05, SW-AGG-06]
+    peer: [RTR-CORE-01]
+  SW-AGG-03:
+    upstream: [RTR-CORE-01]
+    downstream: [OLT-DIST-07, OLT-DIST-08]
+    peer: [SW-AGG-04]
+  SW-AGG-04:
+    upstream: [RTR-CORE-01]
+    downstream: [OLT-DIST-09]
+    peer: [SW-AGG-03]
+  SW-AGG-05:
+    upstream: [RTR-CORE-02]
+    downstream: [OLT-DIST-10]
+    peer: [SW-AGG-06]
+  SW-AGG-06:
+    upstream: [RTR-CORE-02]
+    downstream: [OLT-DIST-11]
+    peer: [SW-AGG-05]
+  OLT-DIST-07:
+    upstream: [SW-AGG-03]
+    downstream: []
+    peer: [OLT-DIST-08]
+  OLT-DIST-08:
+    upstream: [SW-AGG-03]
+    downstream: []
+    peer: [OLT-DIST-07]
+  OLT-DIST-09:
+    upstream: [SW-AGG-04]
+    downstream: []
+    peer: []
+  OLT-DIST-10:
+    upstream: [SW-AGG-05]
+    downstream: []
+    peer: [OLT-DIST-11]
+  OLT-DIST-11:
+    upstream: [SW-AGG-06]
+    downstream: []
+    peer: [OLT-DIST-10]
+
+# Physical fiber spans — named for outside plant identification
+fiber_spans:
+  - span_id: "span-B7"
+    name: "Inter-building fiber path B-7"
+    from: RTR-CORE-01
+    to: SW-AGG-03
+    interface_from: "GigabitEthernet0/1"
+    interface_to: "xe-0/0/0"
+    route: "Building-1 basement → conduit-B7 → Building-3 1st floor"
+    fiber_type: "OS2 single-mode"
+    length_m: 450
+    installation_year: 2018
+
+  - span_id: "span-B8"
+    name: "Inter-building fiber path B-8"
+    from: RTR-CORE-01
+    to: SW-AGG-04
+    interface_from: "GigabitEthernet0/2"
+    interface_to: "xe-0/0/0"
+    route: "Building-1 basement → conduit-B8 → Building-3 1st floor"
+    fiber_type: "OS2 single-mode"
+    length_m: 455
+    installation_year: 2018
+
+  - span_id: "span-C2"
+    name: "Cross-CO fiber path C-2"
+    from: RTR-CORE-02
+    to: SW-AGG-05
+    interface_from: "GigabitEthernet0/1"
+    interface_to: "xe-0/0/0"
+    route: "Building-1 → underground conduit-C2 → Building-5"
+    fiber_type: "OS2 single-mode"
+    length_m: 1200
+    installation_year: 2015
+
+  - span_id: "span-C3"
+    name: "Cross-CO fiber path C-3"
+    from: RTR-CORE-02
+    to: SW-AGG-06
+    interface_from: "GigabitEthernet0/2"
+    interface_to: "xe-0/0/0"
+    route: "Building-1 → underground conduit-C2 → Building-5"
+    fiber_type: "OS2 single-mode"
+    length_m: 1205
+    installation_year: 2015
+
+# Service paths — which network elements carry which services
+services:
+  - service_id: "residential-internet-zone-3"
+    name: "Residential Internet Zone 3"
+    service_tier: residential
+    path: [RTR-CORE-01, SW-AGG-03, OLT-DIST-07]
+    subscriber_count: 480
+
+  - service_id: "residential-internet-zone-4"
+    name: "Residential Internet Zone 4"
+    service_tier: residential
+    path: [RTR-CORE-01, SW-AGG-03, OLT-DIST-07]
+    subscriber_count: 480
+
+  - service_id: "residential-internet-zone-5"
+    name: "Residential Internet Zone 5"
+    service_tier: residential
+    path: [RTR-CORE-01, SW-AGG-03, OLT-DIST-08]
+    subscriber_count: 320
+
+  - service_id: "enterprise-vpn-acme"
+    name: "ACME Corp Enterprise VPN"
+    service_tier: enterprise
+    path: [RTR-CORE-01, SW-AGG-04, OLT-DIST-09]
+    customer: "ACME-Corp"
+    sla_restore_hours: 4
+
+  - service_id: "enterprise-metro-hospital"
+    name: "Metro Hospital Private Network"
+    service_tier: enterprise
+    path: [RTR-CORE-01, SW-AGG-04, OLT-DIST-09]
+    customer: "Metro-Hospital"
+    sla_restore_hours: 2
+    priority_override: critical
+
+  - service_id: "enterprise-city-hall"
+    name: "City Hall Government Network"
+    service_tier: enterprise
+    path: [RTR-CORE-01, SW-AGG-04, OLT-DIST-09]
+    customer: "City-Hall"
+    sla_restore_hours: 4
